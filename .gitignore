@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+# Data can be downloaded again, so keep it out of git.
+data/raw/*
+data/processed/*
+!data/**/.gitkeep
+
+DESIGN.md

@@ -120,8 +120,6 @@ We then tested it once on 79 tree seasons from 2020-2024:
 
 Ridge came first, but **the result is inconclusive.** Weather added only 0.4 days, which could easily be chance. Ridge's 1.3-day lead over the past average depends on one site, Las Vegas (UNLV). Without it, ridge does slightly worse than the past average.
 
-`DESIGN.md` has the details.
-
 ## A 7-day forecast works better
 
 Finally, we asked a shorter-range question: on a day when tree pollen was counted and hasn't been high yet this year, will it reach high in the next 7 days?
@@ -158,6 +156,5 @@ We scored each model's predicted chances with the Brier score, which measures ho
 ## More detail
 
 - `README.md` explains how to run the project.
-- `DESIGN.md` explains each decision and gives the full validation results.
 - `python -m src.evaluate` prints the main test results by city and by year.
 - `python -m src.trees` repeats the tree follow-up on training years.

@@ -2,7 +2,7 @@
 
 Predicts how many days early or late pollen season will start at US sites, using only information available by February 15. "Early" and "late" are relative to the past average for that site and pollen type.
 
-**Result:** no model beat the past average on the 2020-2024 test seasons. The past average was off by 18.5 days on average, XGBoost by 19.6 and ridge by 19.7. See `DESIGN.md` for details.
+**Result:** no model beat the past average on the 2020-2024 test seasons. The past average was off by 18.5 days on average, XGBoost by 19.6 and ridge by 19.7. See `FINDINGS.md` for details.
 
 **What did work:** recent pollen counts clearly improve a 7-day forecast of the first high tree pollen, using simple logistic regression. Weather and XGBoost didn't add anything clear.
 
@@ -21,7 +21,7 @@ python -m src.load_daily     # first high-pollen days, about 40 MB
 python -m src.trees          # tree follow-up on training years
 python -m src.forecast       # 7-day forecast on training years
 python -m src.train      # validation on training years
-python -m src.evaluate   # the final test; see the warning in DESIGN.md
+python -m src.evaluate   # the final test; don't tune the models to these results
 python -m pytest
 ```
 

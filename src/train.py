@@ -3,6 +3,7 @@
 Run: python -m src.train
 """
 
+from functools import partial
 from itertools import product
 
 import pandas as pd
@@ -55,14 +56,17 @@ def time_folds(train, n_folds=4):
         yield train[train["year"] < year], train[train["year"] == year]
 
 
-def make_ridge(**settings):
-    """Ridge regression: a linear model that discourages large weights."""
+def make_ridge(numeric=NUMERIC, **settings):
+    """Ridge regression: a linear model that discourages large weights.
+
+    Columns not listed in CATEGORICAL or numeric are ignored.
+    """
     prepare = ColumnTransformer(
         [
             # One yes/no column per site and pollen type. New sites get all 0s.
             ("categories", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL),
             # Ridge penalizes weights by size, so features need the same scale.
-            ("numbers", make_pipeline(SimpleImputer(), StandardScaler()), NUMERIC),
+            ("numbers", make_pipeline(SimpleImputer(), StandardScaler()), numeric),
         ]
     )
     return make_pipeline(prepare, Ridge(**settings))
@@ -105,30 +109,38 @@ def train_ridge(train):
     return tune_and_fit(make_ridge, RIDGE_GRID, train)
 
 
+def train_ridge_no_weather(train):
+    """Ridge without weather, to show how much the weather features add."""
+    make_model = partial(make_ridge, numeric=["past_avg_onset"])
+    return tune_and_fit(make_model, RIDGE_GRID, train)
+
+
 def train_xgboost(train):
     return tune_and_fit(make_xgboost, XGB_GRID, train)
 
 
-def validate(train, n_years=6, verbose=True):
+def fit_and_predict(train, later):
+    """Tune and fit every model on train, then predict the later seasons."""
+    columns = CATEGORICAL + NUMERIC
+    ridge, ridge_settings = train_ridge(train)
+    no_weather, _ = train_ridge_no_weather(train)
+    xgb, xgb_settings = train_xgboost(train)
+    print(f"{later['year'].min()}-{later['year'].max()}", ridge_settings, xgb_settings)
+    return later.assign(
+        baseline=baseline_predictions(later),
+        ridge=ridge.predict(later[columns]),
+        ridge_no_weather=no_weather.predict(later[columns]),
+        xgboost=xgb.predict(later[columns]),
+    )
+
+
+def validate(train, n_years=6):
     """Predict each of the last n_years using models tuned only on earlier years.
 
     Tuning is repeated for every year. Scoring on the same years used to pick
     the settings would make the tuned models look better than they are.
     """
-    results = []
-    for earlier, later in time_folds(train, n_years):
-        ridge, ridge_settings = train_ridge(earlier)
-        xgb, xgb_settings = train_xgboost(earlier)
-        columns = CATEGORICAL + NUMERIC
-        results.append(
-            later.assign(
-                baseline=baseline_predictions(later),
-                ridge=ridge.predict(later[columns]),
-                xgboost=xgb.predict(later[columns]),
-            )
-        )
-        if verbose:
-            print(later["year"].iloc[0], ridge_settings, xgb_settings)
+    results = [fit_and_predict(earlier, later) for earlier, later in time_folds(train, n_years)]
     return pd.concat(results, ignore_index=True)
 
 
